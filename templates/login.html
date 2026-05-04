@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Graph IDS Login</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      --bg-0: #050a10;
+      --bg-1: #0a131b;
+      --line: #1a2b38;
+      --txt: #eaf6ff;
+      --muted: #8fb0c7;
+      --accent: #26f0ff;
+      --danger: #ff6a73;
+      --shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      color: var(--txt);
+      font-family: "Manrope", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(38, 240, 255, 0.18), transparent 35%),
+        radial-gradient(circle at 86% 6%, rgba(27, 230, 164, 0.14), transparent 30%),
+        linear-gradient(140deg, var(--bg-0), var(--bg-1) 55%);
+      overflow: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(38, 240, 255, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(38, 240, 255, 0.07) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+      animation: grid-drift 24s linear infinite;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: -20% -20%;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(38, 240, 255, 0.08), transparent 35%),
+        radial-gradient(circle at 80% 20%, rgba(27, 230, 164, 0.08), transparent 38%),
+        radial-gradient(circle at 40% 80%, rgba(38, 240, 255, 0.06), transparent 40%);
+      filter: blur(18px);
+      opacity: 0.7;
+      z-index: 0;
+      pointer-events: none;
+      animation: haze 18s ease-in-out infinite;
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      width: min(92vw, 440px);
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      background: #071521;
+      box-shadow: var(--shadow);
+      padding: 24px;
+      animation: rise .6s ease-out both;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: #b8d7ea;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-size: .73rem;
+      font-family: "JetBrains Mono", monospace;
+      background: rgba(6, 18, 28, 0.85);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(38, 240, 255, .65);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 2.1rem;
+      color: #eaf6ff;
+      text-transform: uppercase;
+    }
+
+    p {
+      margin: 8px 0 14px;
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.45;
+    }
+
+    input {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #1f3849;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+      color: var(--txt);
+      background: #0b1d2a;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .82rem;
+      min-height: 44px;
+    }
+
+    button {
+      width: 100%;
+      border: 1px solid rgba(38, 240, 255, 0.7);
+      border-radius: 999px;
+      background: linear-gradient(120deg, #26f0ff, #1be6a4);
+      color: #041017;
+      font-weight: 700;
+      letter-spacing: .02em;
+      padding: 11px 16px;
+      cursor: pointer;
+    }
+
+    .error {
+      border: 1px solid #6b1f26;
+      background: rgba(70, 18, 22, 0.7);
+      color: #ffd1d5;
+      border-radius: 9px;
+      padding: 9px;
+      margin-bottom: 10px;
+      font-size: .86rem;
+    }
+
+    .hint {
+      margin-top: 10px;
+      color: #8fb0c7;
+      font-size: .8rem;
+      border-left: 2px solid #1f3849;
+      padding-left: 9px;
+      line-height: 1.4;
+    }
+
+    .hint a {
+      color: #cfe9f7;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(38, 240, 255, 0.35);
+    }
+
+    .toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #cfe9f7;
+      font-size: .8rem;
+      font-family: "JetBrains Mono", monospace;
+      margin-bottom: 10px;
+    }
+
+    .caps {
+      display: none;
+      border: 1px solid #6a5525;
+      background: rgba(80, 57, 18, 0.7);
+      color: #ffe0a8;
+      border-radius: 9px;
+      padding: 8px;
+      margin-bottom: 10px;
+      font-size: .82rem;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes grid-drift {
+      0% { background-position: 0 0, 0 0; }
+      100% { background-position: 96px 96px, 96px 96px; }
+    }
+
+    @keyframes haze {
+      0% { transform: translate3d(0, 0, 0); opacity: 0.55; }
+      50% { transform: translate3d(-2%, 2%, 0); opacity: 0.75; }
+      100% { transform: translate3d(0, 0, 0); opacity: 0.6; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="eyebrow"><span class="dot"></span>Secure Access</div>
+    <h1>Graph IDS Login</h1>
+    <p>Authenticate to access detection pipelines, threat analytics, and audit controls.</p>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <form method="post">
+      <input type="text" name="username" placeholder="Username" required>
+      <input id="passwordInput" type="password" name="password" placeholder="Password" required>
+      <label class="toggle">
+        <input id="togglePassword" type="checkbox">
+        Show password
+      </label>
+      <div id="capsWarning" class="caps">Caps Lock is on.</div>
+      <button type="submit">Sign In</button>
+    </form>
+    <div class="hint">
+      Contact your administrator for access credentials.
+      <div><a href="/reset-request">Forgot password?</a></div>
+    </div>
+  </div>
+  <script>
+    const passwordInput = document.getElementById('passwordInput');
+    const toggle = document.getElementById('togglePassword');
+    const caps = document.getElementById('capsWarning');
+    if (toggle && passwordInput) {
+      toggle.addEventListener('change', () => {
+        passwordInput.type = toggle.checked ? 'text' : 'password';
+      });
+    }
+    if (passwordInput && caps) {
+      passwordInput.addEventListener('keyup', (event) => {
+        const isCaps = event.getModifierState && event.getModifierState('CapsLock');
+        caps.style.display = isCaps ? 'block' : 'none';
+      });
+    }
+  </script>
+</body>
+</html>

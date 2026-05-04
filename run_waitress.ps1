@@ -1,0 +1,5 @@
+$env:GRAPH_IDS_ADMIN_PASSWORD = $env:GRAPH_IDS_ADMIN_PASSWORD ?? "admin123"
+$env:GRAPH_IDS_ANALYST_PASSWORD = $env:GRAPH_IDS_ANALYST_PASSWORD ?? "analyst123"
+$env:GRAPH_IDS_SECURE_COOKIES = $env:GRAPH_IDS_SECURE_COOKIES ?? "1"
+
+python -m waitress --listen=0.0.0.0:8000 wsgi:app

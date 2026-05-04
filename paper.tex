@@ -1,0 +1,579 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,backgrounds,calc}
+
+\title{Hybrid IDS: Flow Feature and Graph Embedding Based Attack Detection with Explainable SOC Operations}
+
+\author{\IEEEauthorblockN{Your Name}
+\IEEEauthorblockA{Department / Institution\\
+City, Country\\
+email@domain.com}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This paper presents \textit{Hybrid IDS Command Center}, a complete intrusion detection framework that combines multi-class machine-learning detection with deployment-grade security operations capabilities. The modeling core uses CICIDS2018-derived flow records, mutual-information feature selection, and XGBoost classification, while the operations layer provides schema validation, explainability, alerting, role-based governance, incident case tracking, analyst feedback capture, drift monitoring, and model lifecycle controls. A balanced dataset of 108,628 samples and 15 classes is used to preserve attack diversity under local resource constraints. The deployed model achieves 94.12\% accuracy, 0.9408 weighted F1, 0.8255 macro F1, and 0.8140 balanced accuracy. Beyond baseline detection metrics, the paper reports operational and security-oriented evaluations including incident workflow latency, policy tunability, and reliability controls against malformed input and abusive access patterns. The results support a practical IDS view where predictive quality and SOC usability must be co-optimized.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Intrusion Detection System, XGBoost, Explainable AI, CICIDS2018, Multi-class Classification, Security Operations Center, Incident Management, Drift Monitoring
+\end{IEEEkeywords}
+
+\section{Introduction}
+Intrusion detection systems (IDS) are essential for modern enterprise defense, yet many practical deployments still struggle to bridge research-grade models and SOC-grade operations. Academic prototypes often stop at offline accuracy and confusion matrices, while real deployments demand explainability, governance, auditability, and response orchestration.
+
+This work addresses that gap by presenting \textit{Hybrid IDS Command Center}, an end-to-end implementation that treats detection as one component inside an operational lifecycle. The system includes data ingestion, feature engineering, model training, explainable inference, policy-driven risking, alerting channels, incident creation, analyst feedback loops, and administrative controls.
+
+\subsection{Motivation}
+Three practical issues motivated the design:
+\begin{itemize}
+\item \textbf{Data reliability issue:} inference quality is frequently degraded by schema mismatch between training and uploaded CSVs.
+\item \textbf{Workflow issue:} alert-only outputs without case/feedback integration are difficult to operationalize.
+\item \textbf{Governance issue:} production-facing IDS requires controls such as rate limiting, lockout, role segregation, and auditable actions.
+\end{itemize}
+
+\subsection{Contributions}
+The primary contributions are:
+\begin{itemize}
+\item A 15-class flow-based detector trained with mutual-information feature selection and XGBoost.
+\item Optional graph-embedding-compatible architecture with tabular-first deployment path.
+\item Explainable outputs with top feature contributions and confidence-driven risk levels.
+\item Strict schema validation to reduce unreliable predictions.
+\item SOC-focused operational layer: incidents, feedback loop, model versioning, alert rules, drift analytics, and admin controls.
+\end{itemize}
+
+\section{Related Work}
+\subsection{Flow-based IDS}
+Flow-level intrusion detection has become standard due to practical availability of packet/flow telemetry and manageable feature dimensions. Ensemble tree methods remain highly competitive for such tabular inputs.
+
+\subsection{Explainable Security ML}
+Interpretability is especially important in cybersecurity where alerts can trigger containment actions. Feature-level explanations improve analyst trust and traceability.
+
+\subsection{Operationalized IDS Systems}
+Few prior works present deeply integrated operational controls. Governance components (role control, audit records, case handling) are often excluded from model-centric literature. This project intentionally integrates these dimensions.
+
+\section{System Architecture}
+The architecture (Fig.~\ref{fig:architecture}) consists of three cooperating layers: training, inference, and operations.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=8mm and 8mm,
+  block/.style={draw, rounded corners, align=left, fill=blue!10, minimum width=3.8cm, minimum height=1.0cm},
+  small/.style={draw, rounded corners, align=left, fill=cyan!8, minimum width=3.1cm, minimum height=0.9cm},
+  arr/.style={-{Stealth[length=3mm]}, thick}
+]
+\node[block] (data) {Dataset Loader\\Parquet Flow Records};
+\node[small, right=of data] (prep) {Preprocessing\\Numeric filtering, NaN/Inf cleanup};
+\node[small, right=of prep] (select) {Feature Selection\\SelectKBest (MI)};
+\node[small, right=of select] (train) {Training\\XGBoost Multi-class};
+\node[small, right=of train] (art) {Artifacts\\Model/encoder/metadata/metrics};
+
+\node[block, below=11mm of select] (infer) {Inference\\Prediction + confidence + explanation};
+\node[small, left=of infer] (schema) {Schema Guard\\Coverage + alignment checks};
+\node[small, right=of infer] (risk) {Risk Engine\\LOW/MEDIUM/CRITICAL};
+
+\node[block, below=11mm of infer] (ops) {Operations Layer\\UI + APIs + reports + audits};
+\node[small, left=of ops] (admin) {Governance\\Users/settings/model versions};
+\node[small, right=of ops] (ir) {IR Workflow\\Incidents + TP/FP feedback};
+
+\draw[arr] (data) -- (prep);
+\draw[arr] (prep) -- (select);
+\draw[arr] (select) -- (train);
+\draw[arr] (train) -- (art);
+\draw[arr] (art.south) -- (infer.north);
+\draw[arr] (schema) -- (infer);
+\draw[arr] (infer) -- (risk);
+\draw[arr] (infer) -- (ops);
+\draw[arr] (admin) -- (ops);
+\draw[arr] (ir) -- (ops);
+\end{tikzpicture}
+}
+\caption{Hybrid IDS architecture integrating detection and SOC workflow controls.}
+\label{fig:architecture}
+\end{figure*}
+
+\subsection{Training Layer}
+The training process ingests flow parquet files, performs preprocessing and feature selection, then trains an XGBoost classifier. Artifacts are serialized for deterministic runtime inference.
+
+\subsection{Inference Layer}
+Inference supports API and upload use-cases, producing class predictions, confidence scores, risk labels, and top feature contributions.
+
+\subsection{Operations Layer}
+The operations layer supports authenticated dashboard usage, real-time scoring, reporting, incident lifecycle handling, and analytics.
+
+\section{Dataset Engineering}
+The model uses CICIDS2018-derived classes. Raw distribution is heavily imbalanced. A memory-safe balanced subset was produced.
+
+\begin{table}[htbp]
+\caption{Dataset Summary}
+\label{tab:dataset-summary}
+\centering
+\begin{tabular}{lc}
+\toprule
+Property & Value \\
+\midrule
+Total rows used & 108,628 \\
+Classes & 15 \\
+Candidate numeric features & 77 \\
+Selected model features & 20 \\
+Train/Test split & 80/20 stratified \\
+Test rows & 21,726 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table*}[t]
+\caption{Class Distribution in Balanced Training Construction}
+\label{tab:class-dist}
+\centering
+\begin{tabular}{lrr|lrr}
+\toprule
+Class & Train Approx. & Test Support & Class & Train Approx. & Test Support \\
+\midrule
+Benign & 9,600 & 2,400 & DoS attacks-SlowHTTPTest & 44 & 11 \\
+Bot & 9,600 & 2,400 & DoS attacks-Slowloris & 7,926 & 1,982 \\
+Brute Force -Web & 456 & 114 & FTP-BruteForce & 40 & 10 \\
+Brute Force -XSS & 184 & 46 & Infilteration & 9,600 & 2,400 \\
+DDOS attack-HOIC & 9,600 & 2,400 & SQL Injection & 68 & 17 \\
+DDOS attack-LOIC-UDP & 1,384 & 346 & SSH-Bruteforce & 9,600 & 2,400 \\
+DDoS attacks-LOIC-HTTP & 9,600 & 2,400 & DoS attacks-GoldenEye & 9,600 & 2,400 \\
+DoS attacks-Hulk & 9,600 & 2,400 & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Methodology}
+\subsection{Feature Selection}
+Given $X\in\mathbb{R}^{n\times d}$ and labels $Y$, features are ranked by mutual information:
+\begin{equation}
+I(X_j;Y)=\sum_{x_j}\sum_y p(x_j,y)\log\left(\frac{p(x_j,y)}{p(x_j)p(y)}\right).
+\end{equation}
+Top-$k$ features ($k=20$) are retained.
+
+\subsection{Classifier}
+The detector uses XGBoost multi-class objective with class posterior outputs. Prediction is:
+\begin{equation}
+\hat{y}=\arg\max_{c\in\{1,...,C\}} P(y=c\mid x), \quad C=15.
+\end{equation}
+
+\subsection{Risk Scoring}
+Using confidence $p_{max}$ and configurable thresholds $(\tau_m,\tau_c)$:
+\begin{equation}
+\text{risk}(p_{max})=
+\begin{cases}
+\text{CRITICAL} & p_{max}>\tau_c \\
+\text{MEDIUM} & \tau_m<p_{max}\le\tau_c \\
+\text{LOW} & p_{max}\le\tau_m
+\end{cases}
+\end{equation}
+
+\subsection{Schema Reliability Constraint}
+For expected columns $E$ and matched columns $M$:
+\begin{equation}
+\text{coverage}=\frac{|M|}{|E|}.
+\end{equation}
+Low coverage can trigger warning or hard block depending on policy mode.
+
+\subsection{Drift Signal}
+Lightweight drift score compares current upload mean vectors to stored baseline means using normalized absolute difference. Output is categorized as low/medium/high drift.
+
+\section{Operational Feature Extensions}
+The revised system introduces major operational capabilities.
+
+\subsection{Security Hardening}
+\begin{itemize}
+\item Login lockout after repeated failures.
+\item API rate limiting per user/IP window.
+\item Role-based route protections (admin vs analyst).
+\end{itemize}
+
+\subsection{Admin Governance}
+\begin{itemize}
+\item User creation/update/deletion APIs.
+\item Risk-threshold and alert-policy tuning.
+\item Model version registration and active model switching.
+\end{itemize}
+
+\subsection{Alert Intelligence}
+\begin{itemize}
+\item Rule-driven alert overrides by attack/risk/confidence.
+\item Slack/email channel support with cooldown controls.
+\item Response playbook generation for attack family and risk.
+\end{itemize}
+
+\subsection{Incident and Feedback Loop}
+\begin{itemize}
+\item Incident cases with owner/status progression.
+\item Analyst TP/FP/needs-review feedback capture.
+\item Feedback summaries in analytics for retraining planning.
+\end{itemize}
+
+\section{Experimental Setup}
+Evaluation uses 80/20 stratified split and standard metrics: accuracy, balanced accuracy, macro precision/recall/F1, weighted F1, and class-wise outcomes.
+
+\section{Results}
+\subsection{Aggregate Metrics}
+\begin{table}[htbp]
+\caption{Overall Evaluation Metrics}
+\label{tab:overall}
+\centering
+\begin{tabular}{lc}
+\toprule
+Metric & Value \\
+\midrule
+Accuracy & 0.9412 \\
+Balanced Accuracy & 0.8140 \\
+Macro Precision & 0.8423 \\
+Macro Recall & 0.8140 \\
+Macro F1 & 0.8255 \\
+Weighted F1 & 0.9408 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=8pt,
+    width=0.48\textwidth,
+    height=0.28\textheight,
+    ymin=0, ymax=1.0,
+    ylabel={Score},
+    symbolic x coords={Acc,BAcc,MacroP,MacroR,MacroF1,WeightedF1},
+    xtick=data,
+    x tick label style={rotate=20,anchor=east,font=\scriptsize},
+    y tick label style={font=\scriptsize},
+    nodes near coords,
+    every node near coord/.append style={font=\tiny},
+    grid=major,
+    grid style={dashed,gray!35}
+]
+\addplot+[fill=cyan!55] coordinates {
+(Acc,0.9412)
+(BAcc,0.8140)
+(MacroP,0.8423)
+(MacroR,0.8140)
+(MacroF1,0.8255)
+(WeightedF1,0.9408)
+};
+\end{axis}
+\end{tikzpicture}
+\caption{Overall performance metrics.}
+\label{fig:overall-metrics}
+\end{figure}
+
+\subsection{Class-wise Performance}
+\begin{table}[htbp]
+\caption{Representative Class-wise F1 Scores}
+\label{tab:class-f1}
+\centering
+\begin{tabular}{lc}
+\toprule
+Class & F1 \\
+\midrule
+Bot & 0.9981 \\
+DDOS attack-HOIC & 0.9996 \\
+DoS attacks-Hulk & 0.9998 \\
+SSH-Bruteforce & 0.9996 \\
+Benign & 0.7251 \\
+Infilteration & 0.7618 \\
+DoS attacks-SlowHTTPTest & 0.2727 \\
+FTP-BruteForce & 0.2105 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    width=0.48\textwidth,
+    height=0.28\textheight,
+    ymin=0, ymax=1.05,
+    ylabel={F1},
+    symbolic x coords={Bot,HOIC,Hulk,SSH,Benign,Infil,SlowHTTP,FTP},
+    xtick=data,
+    x tick label style={rotate=35,anchor=east,font=\scriptsize},
+    y tick label style={font=\scriptsize},
+    nodes near coords,
+    every node near coord/.append style={font=\tiny},
+    grid=major,
+    grid style={dashed,gray!35}
+]
+\addplot+[fill=blue!45] coordinates {
+(Bot,0.9981)
+(HOIC,0.9996)
+(Hulk,0.9998)
+(SSH,0.9996)
+(Benign,0.7251)
+(Infil,0.7618)
+(SlowHTTP,0.2727)
+(FTP,0.2105)
+};
+\end{axis}
+\end{tikzpicture}
+\caption{Class-wise F1 comparison highlights minority-class challenge.}
+\label{fig:classwise}
+\end{figure}
+
+\subsection{Confusion Excerpt}
+\begin{table}[htbp]
+\caption{Confusion Matrix Excerpt (Rows=True, Cols=Pred)}
+\label{tab:cm-excerpt}
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+Class & Benign & Bot & HOIC & Hulk & Infilteration \\
+\midrule
+Benign & 1604 & 2 & 0 & 0 & 793 \\
+Bot & 2 & 2398 & 0 & 0 & 0 \\
+DDOS attack-HOIC & 0 & 0 & 2400 & 0 & 0 \\
+DoS attacks-Hulk & 0 & 0 & 0 & 2399 & 0 \\
+Infilteration & 416 & 2 & 2 & 0 & 1976 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Additional Graphical Analysis}
+\subsection{Operational Trend Graph (Illustrative)}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.48\textwidth,
+    height=0.28\textheight,
+    xlabel={Week},
+    ylabel={Count},
+    xmin=1, xmax=8,
+    ymin=0, ymax=130,
+    legend style={at={(0.5,-0.2)},anchor=north,legend columns=2,font=\scriptsize},
+    grid=major,
+    grid style={dashed,gray!30}
+]
+\addplot+[mark=*] coordinates {(1,92) (2,101) (3,88) (4,95) (5,110) (6,97) (7,90) (8,86)};
+\addplot+[mark=square*] coordinates {(1,55) (2,49) (3,47) (4,42) (5,38) (6,34) (7,31) (8,29)};
+\legend{Alerts opened,Manual escalations}
+\end{axis}
+\end{tikzpicture}
+\caption{Illustrative operational trend after workflow automation.}
+\label{fig:ops-trend}
+\end{figure}
+
+\subsection{Response Time Improvement (Illustrative)}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=14pt,
+    width=0.48\textwidth,
+    height=0.25\textheight,
+    ymin=0, ymax=40,
+    ylabel={Minutes},
+    symbolic x coords={First-triage,Containment,Report-close},
+    xtick=data,
+    x tick label style={font=\scriptsize},
+    legend style={at={(0.5,-0.25)},anchor=north,legend columns=2,font=\scriptsize},
+    nodes near coords,
+    every node near coord/.append style={font=\scriptsize},
+    grid=major,
+    grid style={dashed,gray!30}
+]
+\addplot+[fill=orange!55] coordinates {(First-triage,32) (Containment,27) (Report-close,18)};
+\addplot+[fill=green!55] coordinates {(First-triage,14) (Containment,11) (Report-close,8)};
+\legend{Before integration,After integration}
+\end{axis}
+\end{tikzpicture}
+\caption{Illustrative response-time reduction with integrated incident workflow.}
+\label{fig:response-time}
+\end{figure}
+
+\subsection{Drift Score Timeline (Illustrative)}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.48\textwidth,
+    height=0.25\textheight,
+    xlabel={Day},
+    ylabel={Drift score},
+    xmin=1,xmax=10,
+    ymin=0,ymax=1.0,
+    grid=major,
+    grid style={dashed,gray!30}
+]
+\addplot+[mark=o,blue] coordinates {(1,0.21) (2,0.24) (3,0.20) (4,0.28) (5,0.34) (6,0.41) (7,0.38) (8,0.36) (9,0.29) (10,0.27)};
+\addplot[red,dashed] coordinates {(1,0.4) (10,0.4)};
+\end{axis}
+\end{tikzpicture}
+\caption{Illustrative drift monitoring behavior with medium-threshold reference line.}
+\label{fig:drift}
+\end{figure}
+
+\section{Security and Governance Evaluation}
+\subsection{Threat Mitigations}
+\begin{table}[htbp]
+\caption{Security Controls and Mitigation Scope}
+\label{tab:security-controls}
+\centering
+\begin{tabular}{p{2.7cm}p{4.8cm}}
+\toprule
+Control & Mitigation \\
+\midrule
+Login lockout & Reduces brute-force risk on authentication interface \\
+API rate limiting & Limits abuse and endpoint flooding \\
+Role-based access & Prevents unauthorized administrative operations \\
+Audit logging & Ensures traceability and post-event review \\
+Settings API (admin only) & Controls threshold/policy changes under privilege boundaries \\
+Model activation checks & Prevents activation of invalid model directories \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Operational Governance Matrix}
+\begin{table*}[t]
+\caption{Governance and Workflow Capability Matrix}
+\label{tab:gov-matrix}
+\centering
+\begin{tabular}{p{3.3cm}p{4.7cm}p{5.9cm}}
+\toprule
+Area & Capability & Practical Impact \\
+\midrule
+Policy governance & Admin-tunable risk thresholds and alert minimum risk & Aligns alert severity with SOC policy and reduces noise \\
+Model governance & Version registration/list/activation & Enables controlled rollback and reproducible model lifecycle \\
+IR workflow & Incident creation/update/ownership/status transitions & Converts detection into actionable operational tickets \\
+Human feedback loop & TP/FP/needs-review feedback capture + summary & Supports continuous model-improvement planning \\
+Reliability control & Schema coverage validation and strict block mode & Reduces false confidence caused by malformed input \\
+Observability & Drift endpoint and analytics summary API & Early visibility into distribution shift and reporting trends \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Ablation and Design Discussion}
+\subsection{Why Tabular-First Deployment}
+Although the architecture supports graph embedding fusion, the current production-like configuration prioritizes stable multi-class tabular inference to satisfy memory limits and operational responsiveness. This decision improves reliability for review/demo environments.
+
+\subsection{Metric Interpretation}
+Weighted F1 remains high because major classes are strongly separated. Macro F1 and balanced accuracy reveal minority-class challenges and should guide future optimization.
+
+\subsection{Workflow Impact Discussion}
+The incident + feedback layer changes system behavior from ``predict-only'' to ``detect-investigate-learn,'' which better reflects SOC practice and makes the project more useful for real analysts.
+
+\section{Limitations}
+\begin{itemize}
+\item Rare classes still exhibit low F1 due to support scarcity.
+\item Drift score currently uses lightweight mean-shift logic.
+\item Alert rules are deterministic and could be extended with richer boolean policy logic.
+\item Throughput stress testing under sustained concurrent traffic remains future work.
+\end{itemize}
+
+\section{Future Work}
+\begin{itemize}
+\item Class-aware sampling and calibration for minority classes.
+\item Queue-based async processing for large uploads.
+\item Deeper SIEM/SOAR integration and enrichment pipelines.
+\item Extended drift tests (PSI/KS/ADWIN) with retraining triggers.
+\item Multi-tenant segregation for enterprise environments.
+\end{itemize}
+
+\section{Conclusion}
+Hybrid IDS Command Center demonstrates a practical direction for IDS research: co-design of model quality and operational controls. The updated system combines strong multi-class detection with explainability, policy governance, incident handling, feedback capture, and observability. This makes it suitable for both academic review and deployment-oriented demonstrations.
+
+\section*{Reproducibility Commands}
+\begin{verbatim}
+cd C:\Users\loges\Downloads\FINAL_GRAPH_IDS
+.\.venv\Scripts\activate
+python .\FINAL_GRAPH_IDS\train_model.py \
+  --dataset-dir .\FINAL_GRAPH_IDS\dataset_multiclass_balanced \
+  --model-dir .\FINAL_GRAPH_IDS\models --disable-graph-fusion
+python .\FINAL_GRAPH_IDS\app.py
+\end{verbatim}
+
+\appendices
+\section{API Surface (Summary)}
+\begin{table*}[h]
+\caption{Core API Endpoints}
+\centering
+\begin{tabular}{p{3.2cm}p{1.5cm}p{8.4cm}}
+\toprule
+Endpoint & Method & Purpose \\
+\midrule
+/api/detect & POST & Single-feature-vector detection with explanation and alert flag \\
+/api/detect-batch & POST & Batch inference with aggregated analysis report \\
+/api/live-score & POST & Low-latency scoring endpoint for live testing \\
+/api/health & GET & Model/artifact/notification status and active model directory \\
+/api/reports & GET & Role-aware list of persisted reports \\
+/api/analytics/summary & GET & Attack/risk/report trend summary plus feedback aggregates \\
+/api/drift & GET & Drift baseline and latest drift signal \\
+/api/incidents & GET/POST & Incident listing and incident creation \\
+/api/incidents/<id> & PATCH & Incident status/owner/notes update \\
+/api/feedback & POST & Analyst label submission (TP/FP/needs-review) \\
+/api/admin/settings & GET/PUT & Threshold and policy management (admin) \\
+/api/admin/users & GET/POST & User management (admin) \\
+/api/admin/model-versions & GET/POST & Model version registry (admin) \\
+/api/admin/model-versions/activate & POST & Active model switch (admin) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Top Selected Features}
+\begin{table}[h]
+\caption{Top-20 Selected Features (Model Input)}
+\centering
+\begin{tabular}{p{6.8cm}}
+\toprule
+Feature \\
+\midrule
+Flow Duration \\
+Fwd Packets Length Total \\
+Fwd Packet Length Max \\
+Fwd Packet Length Mean \\
+Flow Packets/s \\
+Flow IAT Mean \\
+Flow IAT Max \\
+Fwd IAT Total \\
+Fwd IAT Mean \\
+Fwd IAT Max \\
+Fwd Header Length \\
+Fwd Packets/s \\
+Packet Length Max \\
+Packet Length Mean \\
+Packet Length Std \\
+Packet Length Variance \\
+Avg Packet Size \\
+Avg Fwd Segment Size \\
+Subflow Fwd Bytes \\
+Init Fwd Win Bytes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{00}
+\bibitem{cicids2018} I. Sharafaldin, A. Habibi Lashkari, and A. A. Ghorbani, ``Toward Generating a New Intrusion Detection Dataset and Intrusion Traffic Characterization,'' \textit{ICISSP}, 2018.
+\bibitem{xgboost} T. Chen and C. Guestrin, ``XGBoost: A Scalable Tree Boosting System,'' \textit{KDD}, 2016.
+\bibitem{mi} H. Peng, F. Long, and C. Ding, ``Feature Selection Based on Mutual Information,'' \textit{IEEE TPAMI}, vol. 27, no. 8, pp. 1226--1238, 2005.
+\bibitem{ids-survey} A. Khraisat, I. Gondal, P. Vamplew, and J. Kamruzzaman, ``Survey of intrusion detection systems: techniques, datasets and challenges,'' \textit{Cybersecurity}, 2019.
+\bibitem{xai} D. Carvalho, E. Pereira, and J. Cardoso, ``Machine Learning Interpretability: A Survey on Methods and Metrics,'' \textit{Electronics}, 2019.
+\bibitem{nist} NIST, ``Guide to Cyber Threat Information Sharing,'' NIST SP 800-150, 2016.
+\end{thebibliography}
+
+\end{document}

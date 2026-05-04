@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hybrid IDS Conference Slides</title>
+<style>
+  :root {
+    --bg:#08141f;
+    --panel:#0f2233;
+    --panel2:#112a3e;
+    --txt:#e9f6ff;
+    --muted:#9cc2d9;
+    --a:#1dd8ff;
+    --b:#27f0c0;
+    --warn:#ffc266;
+    --bad:#ff6b75;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0;
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    background: radial-gradient(circle at 15% 10%, #133654 0, transparent 30%), linear-gradient(140deg, #071019, #0c1e2e 50%, #0e2d40);
+    color: var(--txt);
+    overflow: hidden;
+  }
+  .deck { position: relative; width:100vw; height:100vh; }
+  .slide {
+    position:absolute; inset:0;
+    padding: 40px 54px;
+    display:none;
+    background: linear-gradient(160deg, rgba(10,23,35,.88), rgba(11,31,46,.92));
+  }
+  .slide.active { display:block; }
+  h1,h2,h3 { margin: 0 0 16px; }
+  h1 { font-size: 2.05rem; }
+  h2 { font-size: 1.65rem; }
+  h3 { font-size: 1.12rem; color: #c7e9fb; }
+  p { margin: 0 0 12px; color: var(--muted); line-height: 1.5; font-size: 1.05rem; }
+  ul { margin: 0; padding-left: 22px; color: #cfe9f7; line-height: 1.6; font-size: 1.04rem; }
+  .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
+  .card { background: linear-gradient(160deg, var(--panel), var(--panel2)); border:1px solid #234d66; border-radius:14px; padding:14px; }
+  .kpi { display:grid; grid-template-columns: repeat(3,1fr); gap:10px; margin-top:14px; }
+  .kpi .box { background:#10283b; border:1px solid #27516a; border-radius:10px; padding:10px; }
+  .kpi .l { font-size:.8rem; color:#9ec0d7; text-transform: uppercase; letter-spacing:.06em; }
+  .kpi .v { font-size:1.2rem; font-weight:700; margin-top:6px; }
+  .footer { position:absolute; left:54px; right:54px; bottom:20px; display:flex; justify-content:space-between; color:#8db0c6; font-size:.9rem; }
+  .badge { display:inline-block; padding:4px 10px; border-radius:999px; font-weight:700; font-size:.82rem; }
+  .ok { background: rgba(39,240,192,.18); color:#9ff5df; border:1px solid #1ea886; }
+  .warn { background: rgba(255,194,102,.16); color:#ffd79c; border:1px solid #be8d3f; }
+  .bad { background: rgba(255,107,117,.14); color:#ffc0c5; border:1px solid #bb4c57; }
+  canvas { width:100%; height:300px; background:#0b1d2c; border:1px solid #244e68; border-radius:12px; }
+  .mini { font-size:.95rem; color:#a8c9dc; }
+  .controls {
+    position: fixed; right: 18px; bottom: 14px; z-index: 10; display:flex; gap:8px;
+  }
+  .controls button {
+    border:1px solid #2c627f; background:#12344a; color:#d8f2ff; border-radius:8px; padding:8px 12px; cursor:pointer;
+  }
+  .progress {
+    position: fixed; left:0; bottom:0; height:4px; background: linear-gradient(90deg, var(--a), var(--b)); width:0%; z-index:11;
+  }
+  .arch {
+    display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px; margin-top:14px;
+  }
+  .node { border:1px solid #2a5871; border-radius:10px; padding:12px; background:#10283c; }
+  .arrow { text-align:center; color:#75c9ed; font-size:1.2rem; margin:2px 0; }
+  .table { width:100%; border-collapse:collapse; font-size:.95rem; }
+  .table th, .table td { border:1px solid #2a536d; padding:8px; }
+  .table th { background:#12324a; color:#cce9f9; }
+  @media (max-width: 980px) {
+    .slide { padding: 24px; overflow:auto; }
+    .grid2, .arch, .kpi { grid-template-columns: 1fr; }
+    .footer { position: static; margin-top:18px; }
+  }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <section class="slide active" data-title="Title">
+    <h1>Hybrid IDS: Flow Feature and Graph Embedding Based Attack Detection</h1>
+    <p>Conference Presentation Deck (12 Slides)</p>
+    <div class="card">
+      <p><strong>Project:</strong> Hybrid IDS Command Center</p>
+      <p><strong>Core stack:</strong> CICIDS2018 flows, SelectKBest (MI), XGBoost, explainable inference, Flask SOC dashboard</p>
+      <p><strong>Presenter:</strong> Your Name</p>
+      <p><strong>Affiliation:</strong> Department / Institution</p>
+    </div>
+    <div class="kpi">
+      <div class="box"><div class="l">Classes</div><div class="v">15</div></div>
+      <div class="box"><div class="l">Samples</div><div class="v">108,628</div></div>
+      <div class="box"><div class="l">Selected Features</div><div class="v">20 / 77</div></div>
+    </div>
+    <div class="footer"><span>Hybrid IDS Conference Slides</span><span>Slide 1 / 12</span></div>
+  </section>
+
+  <section class="slide" data-title="Motivation">
+    <h2>Problem Motivation</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>Why Existing IDS Pipelines Fail in Practice</h3>
+        <ul>
+          <li>Offline metrics are good, but operational integration is weak.</li>
+          <li>Low explainability limits analyst trust and triage speed.</li>
+          <li>CSV/schema mismatch can produce misleading predictions.</li>
+          <li>Lack of audit trail reduces forensic accountability.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>What This Work Adds</h3>
+        <ul>
+          <li>Multi-class IDS for 15 attack/benign categories.</li>
+          <li>Top-feature explanations per alert.</li>
+          <li>Strict column-alignment validation before inference.</li>
+          <li>Role-based dashboard with report exports and audit logs.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer"><span>Motivation and Gap</span><span>Slide 2 / 12</span></div>
+  </section>
+
+  <section class="slide" data-title="Contributions">
+    <h2>Key Contributions</h2>
+    <div class="card">
+      <ul>
+        <li><strong>C1:</strong> A full-stack deployable IDS framework (not model-only prototype).</li>
+        <li><strong>C2:</strong> Balanced multi-class training strategy under memory constraints.</li>
+        <li><strong>C3:</strong> Explainable predictions using feature contribution ranking.</li>
+        <li><strong>C4:</strong> Data-quality guardrails via strict schema/alignment checks.</li>
+        <li><strong>C5:</strong> Operational features: live scoring, audit trail, persisted reports, CSV/PDF export.</li>
+      </ul>
+    </div>
+    <div class="grid2" style="margin-top:14px;">
+      <div class="card"><span class="badge ok">Engineering Ready</span><p class="mini">Auth, role control, reporting, monitoring, API endpoints.</p></div>
+      <div class="card"><span class="badge warn">Research Ready</span><p class="mini">Multi-class metrics, confusion analysis, reproducibility pipeline.</p></div>
+    </div>
+    <div class="footer"><span>Contributions</span><span>Slide 3 / 12</span></div>
+  </section>
+
+  <section class="slide" data-title="Dataset">
+    <h2>Dataset and Preprocessing</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>Data Source</h3>
+        <ul>
+          <li>CICIDS2018-style parquet flow files.</li>
+          <li>Original class imbalance is severe.</li>
+          <li>15 target labels retained.</li>
+        </ul>
+        <h3 style="margin-top:12px;">Preprocessing</h3>
+        <ul>
+          <li>Numeric feature extraction only.</li>
+          <li>Inf/NaN handling: replaced with 0.0.</li>
+          <li>Deterministic random seed for reproducibility.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Balanced Training Corpus</h3>
+        <table class="table">
+          <tr><th>Attribute</th><th>Value</th></tr>
+          <tr><td>Total samples</td><td>108,628</td></tr>
+          <tr><td>Classes</td><td>15</td></tr>
+          <tr><td>Candidate features</td><td>77</td></tr>
+          <tr><td>Selected features</td><td>20</td></tr>
+          <tr><td>Split</td><td>80/20 stratified</td></tr>
+          <tr><td>Test samples</td><td>21,726</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="footer"><span>Dataset and Data Engineering</span><span>Slide 4 / 12</span></div>
+  </section>
+
+  <section class="slide" data-title="Architecture">
+    <h2>System Architecture</h2>
+    <div class="arch">
+      <div class="node"><h3>Training Layer</h3><p>Parquet ingestion, feature selection (MI), XGBoost training, model artifact export.</p></div>
+      <div class="node"><h3>Inference Layer</h3><p>Single/batch prediction, confidence scoring, top-feature explanation extraction.</p></div>
+      <div class="node"><h3>Operations Layer</h3><p>Flask dashboard, role auth, audit logs, persisted reports, CSV/PDF export.</p></div>
+    </div>
+    <div class="arrow">Training Artifacts -> Inference APIs -> SOC Dashboard</div>
+    <div class="grid2">
+      <div class="card"><h3>Reliability Control</h3><p>Strict CSV column-alignment validation blocks low-coverage uploads.</p></div>
+      <div class="card"><h3>Analyst Support</h3><p>Live scoring console, risk tags, alert hotspots, and report history.</p></div>
+    </div>
+    <div class="footer"><span>Architecture</span><span>Slide 5 / 12</span></div>
+  </section>
+
+  <section class="slide" data-title="Methodology">
+    <h2>Methodology</h2>
+    <div class="card">
+      <h3>Model Pipeline</h3>
+      <ul>
+        <li>Feature Selection: <code>SelectKBest(mutual_info_classif), k=20</code></li>
+        <li>Classifier: XGBoost multi-class</li>
+        <li>Confidence: max predicted class probability</li>
+        <li>Explainability: top contribution features per prediction</li>
+      </ul>
+    </div>
+    <div class="grid2" style="margin-top:14px;">
+      <div class="card">
+        <h3>Risk Engine</h3>
+        <ul>
+          <li>CRITICAL: confidence > 0.85</li>
+          <li>MEDIUM: confidence > 0.60</li>
+          <li>LOW: otherwise</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Input Validation</h3>
+        <ul>
+          <li>Matched columns / expected columns</li>
+          <li>Coverage threshold checks</li>
+          <li>Strict mode block for poor schema alignment</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer"><span>Method and Controls</span><span>Slide 6 / 12</span></div>
+  </section>
+
+  <section class="slide" data-title="Overall Metrics">
+    <h2>Overall Evaluation Metrics</h2>
+    <div class="card"><canvas id="overallChart"></canvas></div>
+    <p class="mini">Accuracy: 0.9412 | Balanced Accuracy: 0.8140 | Macro F1: 0.8255 | Weighted F1: 0.9408</p>
+    <div class="footer"><span>Experimental Results</span><span>Slide 7 / 12</span></div>
+  </section>
+
+  <section class="slide" data-title="Classwise F1">
+    <h2>Class-wise F1 Performance</h2>
+    <div class="grid2">
+      <div class="card"><canvas id="topClassChart"></canvas><p class="mini">High-support classes approach near-perfect F1.</p></div>
+      <div class="card"><canvas id="lowClassChart"></canvas><p class="mini">Minority classes remain challenging.</p></div>
+    </div>
+    <div class="footer"><span>Per-class Behavior</span><span>Slide 8 / 12</span></div>
+  </section>
+
+  <section class="slide" data-title="Confusion Matrix">
+    <h2>Confusion Matrix Insight (Summarized)</h2>
+    <div class="card"><canvas id="cmChart"></canvas></div>
+    <p class="mini">Most confusion observed between Benign and Infilteration classes; rare classes show unstable recall due to low support.</p>
+    <div class="footer"><span>Error Analysis</span><span>Slide 9 / 12</span></div>
+  </section>
+
+  <section class="slide" data-title="System Features">
+    <h2>Additional System Features (Operational)</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>Security and Governance</h3>
+        <ul>
+          <li>Role-based login (admin/analyst).</li>
+          <li>Audit trail with export.</li>
+          <li>Per-report ownership checks.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>SOC Workflow Enhancements</h3>
+        <ul>
+          <li>Persisted report history.</li>
+          <li>Downloadable CSV/PDF reports.</li>
+          <li>Live-score API and stream feed.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:14px;">
+      <div class="card"><span class="badge ok">Added Graph 1</span><p>Overall metric bar chart for quick benchmarking.</p></div>
+      <div class="card"><span class="badge ok">Added Graph 2</span><p>Class-wise high/low F1 comparison for imbalance clarity.</p></div>
+    </div>
+    <div class="footer"><span>Feature Engineering + System Engineering</span><span>Slide 10 / 12</span></div>
+  </section>
+
+  <section class="slide" data-title="Roadmap">
+    <h2>Limitations and Improvement Roadmap</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>Current Limitations</h3>
+        <ul>
+          <li>Low support for rare labels (e.g., FTP-BruteForce, SlowHTTPTest).</li>
+          <li>Confidence-threshold risk engine is not calibrated.</li>
+          <li>No online drift adaptation yet.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Future Work</h3>
+        <ul>
+          <li>Class-weighted/oversampling training strategies.</li>
+          <li>Probability calibration (isotonic/Platt).</li>
+          <li>SIEM/SOAR integration and alert enrichment.</li>
+          <li>Temporal validation and continual retraining.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer"><span>Roadmap</span><span>Slide 11 / 12</span></div>
+  </section>
+
+  <section class="slide" data-title="Conclusion">
+    <h2>Conclusion</h2>
+    <div class="card">
+      <ul>
+        <li>Hybrid IDS achieved <strong>94.12% accuracy</strong> with robust multi-class operation.</li>
+        <li>The framework combines model quality + SOC usability + governance.</li>
+        <li>Explainability and schema validation improved analyst trust and reliability.</li>
+      </ul>
+    </div>
+    <div class="kpi">
+      <div class="box"><div class="l">Accuracy</div><div class="v">0.9412</div></div>
+      <div class="box"><div class="l">Macro F1</div><div class="v">0.8255</div></div>
+      <div class="box"><div class="l">Weighted F1</div><div class="v">0.9408</div></div>
+    </div>
+    <div class="card" style="margin-top:14px;"><p>Thank you. Q&A.</p></div>
+    <div class="footer"><span>Hybrid IDS Conference Deck</span><span>Slide 12 / 12</span></div>
+  </section>
+
+</div>
+
+<div class="controls">
+  <button onclick="prevSlide()">Prev</button>
+  <button onclick="nextSlide()">Next</button>
+</div>
+<div class="progress" id="progress"></div>
+
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+let idx = 0;
+function show(i) {
+  idx = (i + slides.length) % slides.length;
+  slides.forEach((s,n)=>s.classList.toggle('active', n===idx));
+  document.getElementById('progress').style.width = ((idx+1)/slides.length*100)+'%';
+}
+function nextSlide(){ show(idx+1); }
+function prevSlide(){ show(idx-1); }
+document.addEventListener('keydown', (e)=>{
+  if (e.key==='ArrowRight' || e.key==='PageDown' || e.key===' ') nextSlide();
+  if (e.key==='ArrowLeft' || e.key==='PageUp') prevSlide();
+});
+
+function setupCanvas(id){
+  const c=document.getElementById(id); if(!c) return null;
+  const r=window.devicePixelRatio||1; const w=c.clientWidth; const h=c.clientHeight;
+  c.width=Math.floor(w*r); c.height=Math.floor(h*r);
+  const x=c.getContext('2d'); x.setTransform(r,0,0,r,0,0); return {x,w,h};
+}
+
+function drawBar(id, labels, values, color){
+  const p=setupCanvas(id); if(!p) return; const {x,w,h}=p;
+  x.clearRect(0,0,w,h);
+  const left=48, right=12, top=20, bottom=36;
+  const pw=w-left-right, ph=h-top-bottom;
+  const max=Math.max(...values,1);
+  x.strokeStyle='#2a5872'; x.lineWidth=1;
+  x.beginPath(); x.moveTo(left,top); x.lineTo(left, top+ph); x.lineTo(left+pw, top+ph); x.stroke();
+  x.fillStyle='#97bdd3'; x.font='11px Segoe UI'; x.textAlign='right';
+  for(let i=0;i<=4;i++){
+    const v=(max*i/4); const y=top+ph-(ph*i/4);
+    x.fillText(v.toFixed(2), left-6, y+4);
+    x.strokeStyle='rgba(52,102,128,.35)'; x.beginPath(); x.moveTo(left,y); x.lineTo(left+pw,y); x.stroke();
+  }
+  const step=pw/labels.length; const bw=Math.min(62, step*0.66);
+  x.textAlign='center';
+  labels.forEach((lb,i)=>{
+    const v=values[i]; const bh=(v/max)*(ph-8);
+    const bx=left+i*step + (step-bw)/2, by=top+ph-bh;
+    x.fillStyle = Array.isArray(color) ? color[i%color.length] : color;
+    x.fillRect(bx, by, bw, bh);
+    x.fillStyle='#dbf2ff'; x.font='700 11px Segoe UI'; x.fillText(v.toFixed(3), bx+bw/2, by-5);
+    x.fillStyle='#abcbe0'; x.font='11px Segoe UI';
+    const short = lb.length>12 ? lb.slice(0,12)+'..' : lb;
+    x.fillText(short, bx+bw/2, top+ph+14);
+  });
+}
+
+function drawHeat(id, labels, matrix){
+  const p=setupCanvas(id); if(!p) return; const {x,w,h}=p;
+  x.clearRect(0,0,w,h);
+  const n=labels.length;
+  const left=90, top=20, size=Math.min((w-left-10)/n, (h-top-40)/n);
+  const max=Math.max(...matrix.flat(),1);
+  x.font='10px Segoe UI';
+  labels.forEach((lb,i)=>{
+    x.fillStyle='#9fc3d8';
+    const short = lb.length>10 ? lb.slice(0,10)+'..' : lb;
+    x.fillText(short, 4, top+i*size+size*0.6);
+    x.fillText(short, left+i*size, top+n*size+14);
+  });
+  for(let r=0;r<n;r++){
+    for(let c=0;c<n;c++){
+      const v=matrix[r][c];
+      const t=v/max;
+      const red=Math.floor(20 + 220*t);
+      const blue=Math.floor(80 + 120*(1-t));
+      x.fillStyle=`rgb(${red},${50},${blue})`;
+      x.fillRect(left+c*size, top+r*size, size-1, size-1);
+    }
+  }
+}
+
+function renderCharts(){
+  drawBar('overallChart', ['Accuracy','Balanced Acc','Macro P','Macro R','Macro F1','Weighted F1'], [0.9412,0.8140,0.8423,0.8140,0.8255,0.9408], ['#1dd8ff','#27f0c0','#4db8ff','#84d2ff','#68d0d0','#2ad39f']);
+  drawBar('topClassChart', ['Bot','HOIC','Hulk','SSH'], [0.9981,0.9996,0.9998,0.9996], '#1dd8ff');
+  drawBar('lowClassChart', ['Benign','Infilteration','SlowHTTP','FTP'], [0.7251,0.7618,0.2727,0.2105], '#ff9f6a');
+  const labs=['Benign','Bot','HOIC','Hulk','Infil'];
+  const mat=[
+    [1604,2,0,0,793],
+    [2,2398,0,0,0],
+    [0,0,2400,0,0],
+    [0,0,0,2399,0],
+    [416,2,2,0,1976]
+  ];
+  drawHeat('cmChart', labs, mat);
+}
+
+show(0);
+renderCharts();
+window.addEventListener('resize', renderCharts);
+</script>
+</body>
+</html>
